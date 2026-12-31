@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { isProtectedPath } from '@/lib/routeProtection';
 
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({
@@ -47,24 +48,7 @@ export async function middleware(request: NextRequest) {
   const { data: { session } } = await supabase.auth.getSession();
 
   const pathname = request.nextUrl.pathname;
-  const protectedPrefixes = [
-    '/facilities',
-    '/facility',
-    '/buildings',
-    '/people',
-    '/maintenance',
-    '/analytics',
-    '/settings',
-    '/staff',
-    '/admin',
-    '/user-dashboard',
-    '/profile',
-    '/plans',
-    '/onboarding',
-  ];
-  const isProtected = protectedPrefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
+  const isProtected = isProtectedPath(pathname);
 
   if (isProtected && !session) {
     const signInUrl = request.nextUrl.clone();

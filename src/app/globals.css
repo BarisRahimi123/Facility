@@ -199,6 +199,19 @@ body {
   .animate-out {
     animation: fadeOut 0.5s ease-out forwards;
   }
+}
+
+/* `.animate-out` names this animation. Radix dialogs wait for it to end before they unmount. */
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@layer utilities {
   
   .hover-lift {
     @apply transition-transform duration-200 hover:-translate-y-1 hover:shadow-medium;
