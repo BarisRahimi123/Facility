@@ -1,3 +1,25 @@
+import type {
+  CapitalProject,
+  CapitalProjectInsert,
+  CapitalProjectLink,
+  CapitalProjectLinkInsert,
+  ClassroomLoadingBreakdown,
+  ConstructionType,
+  District,
+  DsaCloseoutStatus,
+  FitRating,
+  GrantPacket,
+  GrantPacketInsert,
+  ProjectFeedback,
+  ProjectFeedbackInsert,
+  ProjectFeedbackModerationUpdate,
+  ProjectPublication,
+  ProjectPublicationInsert,
+  ProjectQuestion,
+  ProjectQuestionInsert,
+  ProjectQuestionStaffUpdate,
+} from '../types/grants'
+
 export type Json =
   | string
   | number
@@ -170,6 +192,21 @@ export interface Database {
           rooms: number | null
           active_issues: number | null
           occupancy_rate: number | null
+          district_id: string | null
+          cds_school_code: string | null
+          grade_span: string | null
+          enrollment: number | null
+          pupil_capacity: number | null
+          enrollment_5yr_projection: number | null
+          has_cafeteria_mpr: boolean | null
+          has_library: boolean | null
+          has_gymnasium: boolean | null
+          on_military_installation: boolean
+          fit_score: number | null
+          fit_inspection_date: string | null
+          fit_rating: FitRating | null
+          lcap_priority1_narrative: string | null
+          deferred_maintenance_certified_at: string | null
           created_by: string
           created_at: string
           updated_at: string
@@ -189,6 +226,21 @@ export interface Database {
           rooms?: number | null
           active_issues?: number | null
           occupancy_rate?: number | null
+          district_id?: string | null
+          cds_school_code?: string | null
+          grade_span?: string | null
+          enrollment?: number | null
+          pupil_capacity?: number | null
+          enrollment_5yr_projection?: number | null
+          has_cafeteria_mpr?: boolean | null
+          has_library?: boolean | null
+          has_gymnasium?: boolean | null
+          on_military_installation?: boolean
+          fit_score?: number | null
+          fit_inspection_date?: string | null
+          fit_rating?: FitRating | null
+          lcap_priority1_narrative?: string | null
+          deferred_maintenance_certified_at?: string | null
           created_by: string
           created_at?: string
           updated_at?: string
@@ -208,6 +260,21 @@ export interface Database {
           rooms?: number | null
           active_issues?: number | null
           occupancy_rate?: number | null
+          district_id?: string | null
+          cds_school_code?: string | null
+          grade_span?: string | null
+          enrollment?: number | null
+          pupil_capacity?: number | null
+          enrollment_5yr_projection?: number | null
+          has_cafeteria_mpr?: boolean | null
+          has_library?: boolean | null
+          has_gymnasium?: boolean | null
+          on_military_installation?: boolean
+          fit_score?: number | null
+          fit_inspection_date?: string | null
+          fit_rating?: FitRating | null
+          lcap_priority1_narrative?: string | null
+          deferred_maintenance_certified_at?: string | null
           created_by?: string
           created_at?: string
           updated_at?: string
@@ -229,6 +296,20 @@ export interface Database {
           dsa_number: string | null
           linked_plan_folders: string[] | null
           notes: string | null
+          district_id: string | null
+          building_code: string | null
+          gross_sq_ft: number | null
+          floors: number | null
+          dsa_application_numbers: string[] | null
+          year_built: number | null
+          construction_type: ConstructionType | null
+          is_instructional: boolean | null
+          last_modernization_date: string | null
+          last_modernization_opsc_app: string | null
+          dsa_closeout_status: DsaCloseoutStatus | null
+          dsa_certification_date: string | null
+          loaded_classroom_count: number | null
+          classroom_loading_breakdown: ClassroomLoadingBreakdown | null
           created_by: string
           created_at: string
           updated_at: string
@@ -246,6 +327,20 @@ export interface Database {
           dsa_number?: string | null
           linked_plan_folders?: string[] | null
           notes?: string | null
+          district_id?: string | null
+          building_code?: string | null
+          gross_sq_ft?: number | null
+          floors?: number | null
+          dsa_application_numbers?: string[] | null
+          year_built?: number | null
+          construction_type?: ConstructionType | null
+          is_instructional?: boolean | null
+          last_modernization_date?: string | null
+          last_modernization_opsc_app?: string | null
+          dsa_closeout_status?: DsaCloseoutStatus | null
+          dsa_certification_date?: string | null
+          loaded_classroom_count?: number | null
+          classroom_loading_breakdown?: ClassroomLoadingBreakdown | null
           created_by: string
           created_at?: string
           updated_at?: string
@@ -263,6 +358,20 @@ export interface Database {
           dsa_number?: string | null
           linked_plan_folders?: string[] | null
           notes?: string | null
+          district_id?: string | null
+          building_code?: string | null
+          gross_sq_ft?: number | null
+          floors?: number | null
+          dsa_application_numbers?: string[] | null
+          year_built?: number | null
+          construction_type?: ConstructionType | null
+          is_instructional?: boolean | null
+          last_modernization_date?: string | null
+          last_modernization_opsc_app?: string | null
+          dsa_closeout_status?: DsaCloseoutStatus | null
+          dsa_certification_date?: string | null
+          loaded_classroom_count?: number | null
+          classroom_loading_breakdown?: ClassroomLoadingBreakdown | null
           created_by?: string
           created_at?: string
           updated_at?: string
@@ -571,6 +680,45 @@ export interface Database {
           created_at?: string
           updated_at?: string
         }
+      }
+      // Districts table (plan vault foundation plus EC 17070.59 funding profile)
+      districts: {
+        Row: District
+        Insert: Partial<District> & Pick<District, 'name' | 'slug'>
+        Update: Partial<District>
+      }
+
+      // Capital projects, grant packets, and public feedback
+      capital_projects: {
+        Row: CapitalProject
+        Insert: CapitalProjectInsert
+        Update: Partial<CapitalProjectInsert>
+      }
+      capital_project_links: {
+        Row: CapitalProjectLink
+        Insert: CapitalProjectLinkInsert
+        Update: Partial<CapitalProjectLinkInsert>
+      }
+      grant_packets: {
+        Row: GrantPacket
+        Insert: GrantPacketInsert
+        Update: Partial<GrantPacketInsert>
+      }
+      project_publications: {
+        Row: ProjectPublication
+        Insert: ProjectPublicationInsert
+        Update: Partial<ProjectPublicationInsert>
+      }
+      // Originals are immutable: only moderation and answer columns can change.
+      project_feedback: {
+        Row: ProjectFeedback
+        Insert: ProjectFeedbackInsert
+        Update: ProjectFeedbackModerationUpdate
+      }
+      project_questions: {
+        Row: ProjectQuestion
+        Insert: ProjectQuestionInsert
+        Update: ProjectQuestionStaffUpdate
       }
     }
     Views: {

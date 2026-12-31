@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, supabase } from '@/lib/supabase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -28,6 +29,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function ProfileClient() {
   const router = useRouter();
+  const { user: authUser, loading: authLoading } = useAuth();
+  const isLoadingRef = useRef(true);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -52,45 +55,30 @@ export default function ProfileClient() {
   useEffect(() => {
     async function loadUserProfile() {
       try {
+        if (authLoading) return;
+
+        isLoadingRef.current = true;
         setIsLoading(true);
         setHasError(false);
-        
-        // Get current authenticated user
-        const supabase = createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-        
-        if (authError) {
-          console.log('Authentication error:', authError.message);
-          // If auth session is missing, redirect to sign-in
-          if (authError.message.includes('Auth session missing') || authError.message.includes('session_not_found')) {
-            toast.error('Your session has expired. Please sign in again.');
-            router.push('/auth/sign-in');
-            return;
-          }
-          throw new Error(`Authentication error: ${authError.message}`);
-        }
-        
-        if (!user) {
-          console.log('No user found, redirecting to sign-in');
+
+        if (!authUser?.email) {
           toast.error('Please sign in to access your profile.');
           router.push('/auth/sign-in');
           return;
         }
-        
-        setCurrentUser(user);
-        
-        // Load user profile from database
+
+        setCurrentUser(authUser);
+
         const { data: profile, error: profileError } = await supabase
           .from('users')
           .select('*')
-          .eq('email', user.email)
+          .eq('email', authUser.email)
           .single();
-        
+
         if (profileError && profileError.code !== 'PGRST116') {
-          // PGRST116 is "no rows returned" - that's okay, we'll create a default profile
           console.warn('Error loading user profile:', profileError.message);
         }
-        
+
         if (profile) {
           setUserProfile(profile);
           setAccountData({
@@ -98,11 +86,10 @@ export default function ProfileClient() {
             isActive: profile.is_active ?? true
           });
         } else {
-          // Create a default profile for demo
           const defaultProfile = {
-            email: user.email,
-            full_name: user.user_metadata?.full_name || 'Demo User',
-            role: 'staff',
+            email: authUser.email,
+            full_name: authUser.full_name || 'Demo User',
+            role: authUser.role || 'staff',
             is_active: true
           };
           setUserProfile(defaultProfile);
@@ -111,40 +98,42 @@ export default function ProfileClient() {
             isActive: defaultProfile.is_active
           });
         }
-        
-        // Set profile form data
+
+        const nameParts = (authUser.full_name || '').split(' ');
         setProfileData({
-          firstName: user.user_metadata?.first_name || user.user_metadata?.full_name?.split(' ')[0] || '',
-          lastName: user.user_metadata?.last_name || user.user_metadata?.full_name?.split(' ')[1] || '',
-          email: user.email || '',
-          phone: user.user_metadata?.phone || profile?.phone || '',
-          company: user.user_metadata?.company || '',
-          jobTitle: user.user_metadata?.job_title || ''
+          firstName: nameParts[0] || '',
+          lastName: nameParts.slice(1).join(' ') || '',
+          email: authUser.email || '',
+          phone: profile?.phone || '',
+          company: '',
+          jobTitle: ''
         });
-        
       } catch (err: any) {
         console.error('Error fetching user profile:', err);
         setHasError(true);
         setErrorMessage(err.message || 'Failed to load profile');
         toast.error('Error loading profile');
       } finally {
-        setIsLoading(false);
+        if (!authLoading) {
+          isLoadingRef.current = false;
+          setIsLoading(false);
+        }
       }
     }
-    
+
     loadUserProfile();
-    
-    // Add a timeout to prevent infinite loading
+
     const timeout = setTimeout(() => {
-      if (isLoading) {
+      if (isLoadingRef.current) {
+        isLoadingRef.current = false;
         setIsLoading(false);
         setHasError(true);
         setErrorMessage('Profile loading timed out. Please refresh the page.');
       }
-    }, 10000); // 10 second timeout
-    
+    }, 10000);
+
     return () => clearTimeout(timeout);
-  }, [router]);
+  }, [router, authUser, authLoading]);
 
   async function handleAccountSubmit() {
     try {

@@ -46,6 +46,58 @@ export async function middleware(request: NextRequest) {
   // This will refresh the session if it exists
   const { data: { session } } = await supabase.auth.getSession();
 
+  const pathname = request.nextUrl.pathname;
+  const protectedPrefixes = [
+    '/facilities',
+    '/facility',
+    '/buildings',
+    '/people',
+    '/maintenance',
+    '/analytics',
+    '/settings',
+    '/staff',
+    '/admin',
+    '/user-dashboard',
+    '/profile',
+    '/plans',
+    '/onboarding',
+  ];
+  const isProtected = protectedPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+  if (isProtected && !session) {
+    const signInUrl = request.nextUrl.clone();
+    signInUrl.pathname = '/auth/sign-in';
+    signInUrl.searchParams.set('redirect', pathname);
+    return NextResponse.redirect(signInUrl);
+  }
+
+  if (session && isProtected && !pathname.startsWith('/onboarding')) {
+    const { data: profile } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', session.user.id)
+      .maybeSingle();
+
+    if (profile?.role !== 'master_admin') {
+      const { data: membership } = await supabase
+        .from('district_memberships')
+        .select('district_id, districts(agreement_status)')
+        .eq('user_id', session.user.id)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      const district = membership?.districts as { agreement_status?: string } | null;
+      if (membership && district?.agreement_status !== 'signed') {
+        const agreementUrl = request.nextUrl.clone();
+        agreementUrl.pathname = '/onboarding/agreement';
+        agreementUrl.search = '';
+        return NextResponse.redirect(agreementUrl);
+      }
+    }
+  }
+
   return response;
 }
 

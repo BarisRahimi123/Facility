@@ -1,3 +1,5 @@
+import type { BuildingStatutoryFields } from './grants';
+
 // Building Types
 export const BuildingTypes = {
   COMMERCIAL: 'commercial',
@@ -124,7 +126,7 @@ export interface Renovation {
 
 export type BuildingStatus = 'active' | 'inactive' | 'maintenance';
 
-export interface Building {
+export interface Building extends Partial<BuildingStatutoryFields> {
   id: string;
   facility_id: string;
   name: string;
@@ -153,6 +155,13 @@ export interface Building {
   staff_toilets?: number;
   staff_sinks?: number;
   staff_restrooms_count?: number;
+  // District vault fields
+  district_id?: string | null;
+  building_code?: string | null;
+  gross_sq_ft?: number | null;
+  floors?: number | null;
+  dsa_application_numbers?: string[] | null;
+  year_built?: number | null;
   created_at: string;
   updated_at: string;
   created_by: string;

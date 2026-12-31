@@ -2,9 +2,6 @@
 
 const nextConfig = {
   reactStrictMode: true,
-  serverActions: {
-    bodySizeLimit: '50mb', // Increased from default 1mb to support larger file uploads
-  },
   webpack: (config, { isServer }) => {
     // Ensure Node-only modules are not bundled for the browser
     config.resolve.fallback = {
@@ -95,6 +92,9 @@ const nextConfig = {
     // },
     // optimizeCss: true, // Disabled to fix entryCSSFiles error
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+    serverActions: {
+      bodySizeLimit: '50mb',
+    },
   },
   poweredByHeader: false,
   compress: true,

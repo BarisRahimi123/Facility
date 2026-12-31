@@ -22,7 +22,7 @@ CREATE POLICY "Allow anyone to validate tokens" ON form_tokens
 
 -- Only allow authenticated users to create tokens
 CREATE POLICY "Allow authenticated users to create tokens" ON form_tokens
-  FOR INSERT TO authenticated USING (auth.uid() = created_by);
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = created_by);
 
 -- Only allow token creators to update their tokens
 CREATE POLICY "Allow token creators to update their tokens" ON form_tokens

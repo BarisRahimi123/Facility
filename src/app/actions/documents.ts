@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
 
 // Create service role client for development
 function getServiceRoleSupabase() {
@@ -23,8 +24,38 @@ function getServiceRoleSupabase() {
   });
 }
 
+async function signedDocumentUrl(serviceRoleClient: ReturnType<typeof getServiceRoleSupabase>, fileUrl: string) {
+  const marker = '/object/public/documents/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return fileUrl;
+  const objectPath = decodeURIComponent(fileUrl.slice(index + marker.length).split('?')[0]);
+  const { data } = await serviceRoleClient.storage.from('documents').createSignedUrl(objectPath, 60 * 15);
+  return data?.signedUrl || fileUrl;
+}
+
 export async function getDocuments(entityId: string, entityType: 'building' | 'facility' = 'building') {
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+
   const serviceRoleClient = getServiceRoleSupabase();
+
+  try {
+    const { assertFacilityAccess } = await import('@/lib/planAccess');
+    if (entityType === 'facility') {
+      await assertFacilityAccess(user.id, entityId);
+    } else {
+      const { data: building } = await serviceRoleClient
+        .from('buildings')
+        .select('facility_id')
+        .eq('id', entityId)
+        .maybeSingle();
+      if (!building?.facility_id) return [];
+      await assertFacilityAccess(user.id, building.facility_id);
+    }
+  } catch {
+    return [];
+  }
 
   const columnName = entityType === 'facility' ? 'facility_id' : 'building_id';
   
@@ -39,7 +70,10 @@ export async function getDocuments(entityId: string, entityType: 'building' | 'f
     return [];
   }
 
-  return data || [];
+  return Promise.all((data || []).map(async (document) => ({
+    ...document,
+    file_url: document.file_url ? await signedDocumentUrl(serviceRoleClient, document.file_url) : document.file_url,
+  })));
 }
 
 export async function uploadDocument(formData: FormData) {
@@ -216,9 +250,10 @@ export async function updateDocument(formData: FormData) {
 export async function deleteDocument(documentId: string, fileUrl: string) {
   const serviceRoleClient = getServiceRoleSupabase();
 
-  // Extract file path from URL
-  const urlParts = fileUrl.split('/storage/v1/object/public/documents/');
-  const filePath = urlParts[1];
+  const publicMarker = '/storage/v1/object/public/documents/';
+  const signedMarker = '/storage/v1/object/sign/documents/';
+  const marker = fileUrl.includes(signedMarker) ? signedMarker : publicMarker;
+  const filePath = fileUrl.includes(marker) ? decodeURIComponent(fileUrl.split(marker)[1].split('?')[0]) : '';
 
   // Delete file from storage
   if (filePath) {

@@ -291,8 +291,16 @@ export async function createBuilding(formData: FormData): Promise<Building | nul
     }
 
     // Create building data object - only include fields that exist in the database
+    const lookupClient = getServiceRoleClient();
+    const { data: facility } = await lookupClient
+      .from('facilities')
+      .select('district_id')
+      .eq('id', facilityId)
+      .maybeSingle();
+
     const buildingData: any = {
       facility_id: facilityId,
+      district_id: facility?.district_id ?? null,
       name: name,
       building_number: formData.get('building_number')?.toString() || null,
       building_type: buildingType,
@@ -880,6 +888,14 @@ export async function createBuildingSystem(formData: FormData): Promise<void> {
 export async function getBuildings(): Promise<Building[]> {
   try {
     console.log('Fetching all buildings from database...');
+
+    const supabase = await createServerSupabaseClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { listAccessibleDistrictIds } = await import('@/lib/planAccess');
+    const access = await listAccessibleDistrictIds(user.id);
+    if (access !== 'all' && access.length === 0) return [];
     
     // Use service role client for direct database access
     let serviceRoleClient;
@@ -894,11 +910,14 @@ export async function getBuildings(): Promise<Building[]> {
       console.error('Supabase client not initialized');
       return [];
     }
-    
-    const { data, error } = await serviceRoleClient
+
+    let query = serviceRoleClient
       .from('buildings')
       .select('*')
       .order('created_at', { ascending: false });
+    if (access !== 'all') query = query.in('district_id', access);
+    
+    const { data, error } = await query;
 
     if (error) {
       console.error('Error fetching buildings from Supabase:', error);
@@ -970,9 +989,12 @@ export async function getBuildingsByFacilityId(facilityId: string): Promise<Buil
 
   console.log(`🏢 Facility found: ${facility.name}`);
   
-  // Skip organization access checks since organization_id column doesn't exist yet
-  // Master admins and all authenticated users can access buildings for now
-  console.log('ℹ️ Organization-based access control skipped (organization_id column not implemented)');
+  try {
+    const { assertFacilityAccess } = await import('@/lib/planAccess');
+    await assertFacilityAccess(user.id, facilityId);
+  } catch {
+    return [];
+  }
 
   // Get buildings
   const { data, error } = await serviceClient

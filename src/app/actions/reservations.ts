@@ -693,7 +693,7 @@ export async function getReservations() {
       .select(`
         *,
         organization:organizations(id, name, type),
-        field:fields(id, name, facility_id),
+        facility:facilities(id, name),
         slots:reservation_slots(*)
       `)
       .order('created_at', { ascending: false });

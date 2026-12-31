@@ -5,6 +5,7 @@ import { getServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { Facility } from '@/types/facility';
 import { mapLegacyRole } from '@/types/user';
+import { assertFacilityAccess, creatorDistrictId, listAccessibleDistrictIds } from '@/lib/planAccess';
 
 interface CreateFacilityFormData {
   name: string;
@@ -33,16 +34,25 @@ interface CreateFacilityFormData {
 
 export async function getAllFacilities(): Promise<Facility[]> {
   try {
+    const supabase = await createServerSupabaseClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const access = await listAccessibleDistrictIds(user.id);
+    if (access !== 'all' && access.length === 0) return [];
+
     // Use service role client to bypass authentication issues
     const serviceClient = getServiceRoleClient();
     
     console.log('🔍 Fetching all facilities...');
     
-    // Get all facilities without filtering for now
-    const { data, error } = await serviceClient
+    let query = serviceClient
       .from('facilities')
       .select('*')
       .order('created_at', { ascending: false });
+    if (access !== 'all') query = query.in('district_id', access);
+
+    const { data, error } = await query;
 
     if (error) {
       console.error('❌ Error fetching facilities:', error);
@@ -113,6 +123,7 @@ export async function createFacility(formData: FormData) {
       facility_condition_index,
       description: notes || '', // Use notes as description
       created_by: user.id,
+      district_id: await creatorDistrictId(user.id),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -220,10 +231,10 @@ export async function getFacilityById(id: string): Promise<Facility | null> {
 
   console.log(`✅ Facility found: ${data.name}, org: ${data.organization_id}`);
 
-  // Check organization access for non-master admins
-  if (userRole !== 'master_admin' && data.organization_id !== userProfile.organization_id) {
+  try {
+    await assertFacilityAccess(user.id, data.id);
+  } catch {
     console.error('🚫 User does not have access to this facility');
-    console.error(`User org: ${userProfile.organization_id}, Facility org: ${data.organization_id}`);
     return null;
   }
 

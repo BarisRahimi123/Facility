@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { supabase } from '@/lib/supabase/client';
 import type { User } from '@/types/user';
 import { clearAuthCache, getCachedUser, cacheUser } from '@/utils/authCache';
 
@@ -23,7 +23,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const router = useRouter();
-  const supabase = createClient();
 
   const refreshUser = async (retryCount = 0) => {
     try {
@@ -303,7 +302,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       if (event === 'SIGNED_IN' && session?.user) {
         setSessionChecked(true);
-        await refreshUser();
+        // Defer auth calls so initialize can release the GoTrue lock.
+        setTimeout(() => {
+          void refreshUser();
+        }, 0);
       } else if (event === 'SIGNED_OUT') {
         // Clear state and cache immediately to avoid stuck loading/icon states
         clearAuthCache();
@@ -315,7 +317,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (user && user.id === session.user.id) {
           console.log('Token refreshed but user unchanged, skipping refresh');
         } else {
-          await refreshUser();
+          setTimeout(() => {
+            void refreshUser();
+          }, 0);
         }
       }
     });

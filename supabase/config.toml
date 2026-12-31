@@ -7,7 +7,8 @@ project_id = "Fieldwire"
 [api]
 enabled = true
 # Port to use for the API URL.
-port = 54321
+# shortcut: remapped from 54321 because another local Supabase stack already binds the default ports
+port = 54331
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
 schemas = ["public", "graphql_public"]
@@ -23,7 +24,8 @@ enabled = false
 
 [db]
 # Port to use for the local database URL.
-port = 54322
+# shortcut: remapped from 54322 because another local Supabase stack already binds the default ports
+port = 54332
 # Port used by db diff command to initialize the shadow database.
 shadow_port = 54320
 # The database major version to use. This has to be the same as your remote database's. Run `SHOW
@@ -47,7 +49,8 @@ max_client_conn = 100
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
+# shortcut: seed.sql is missing in this repo, so seeding is disabled until a seed file is added
+enabled = false
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]
@@ -62,7 +65,8 @@ enabled = true
 [studio]
 enabled = true
 # Port to use for Supabase Studio.
-port = 54323
+# shortcut: remapped from 54323 because another local Supabase stack already binds the default ports
+port = 54333
 # External URL of the API server that frontend connects to.
 api_url = "http://127.0.0.1"
 
@@ -72,7 +76,8 @@ api_url = "http://127.0.0.1"
 [inbucket]
 enabled = true
 # Port to use for the email testing server web interface.
-port = 54324
+# shortcut: remapped from 54324 because another local Supabase stack already binds the default ports
+port = 54334
 # Uncomment to expose additional ports for testing user applications that send emails.
 # smtp_port = 54325
 # pop3_port = 54326
