@@ -25,7 +25,7 @@ const optionalCount = z
   .number({ invalid_type_error: 'Enter a whole number' })
   .int('Enter a whole number')
   .min(0, 'Cannot be negative')
-  .max(10_000_000)
+  .max(10_000_000, 'Enter a number up to 10,000,000')
   .nullable();
 const isoDate = z
   .string()
@@ -62,7 +62,7 @@ const classroomCount = z
   .number({ invalid_type_error: 'Enter a whole number' })
   .int('Enter a whole number')
   .min(0, 'Cannot be negative')
-  .max(10_000)
+  .max(10_000, 'Enter a number up to 10,000')
   .optional();
 
 export const buildingGrantDataSchema = z
@@ -274,6 +274,44 @@ export function buildingGrantInputFromForm(form: BuildingGrantForm): BuildingGra
     loaded_classroom_count: numberOrNull(form.loaded_classroom_count),
     classroom_loading_breakdown: Object.keys(breakdown).length > 0 ? breakdown : null,
   };
+}
+
+/** Field names as the editors label them, for validation messages. */
+export const GRANT_FIELD_LABELS: Record<string, string> = {
+  cds_school_code: 'CDS school code',
+  grade_span: 'Grade span',
+  enrollment: 'Current enrollment',
+  pupil_capacity: 'Pupil capacity',
+  enrollment_5yr_projection: 'Enrollment projection, 5 years',
+  has_cafeteria_mpr: 'Cafeteria or multipurpose room',
+  has_library: 'Library',
+  has_gymnasium: 'Gymnasium',
+  on_military_installation: 'Military installation',
+  fit_score: 'FIT score',
+  fit_inspection_date: 'FIT inspection date',
+  fit_rating: 'FIT rating',
+  lcap_priority1_narrative: 'LCAP Priority 1 narrative',
+  deferred_maintenance_certified_at: 'Deferred maintenance certified on',
+  construction_type: 'Construction type',
+  is_instructional: 'Used for instruction',
+  last_modernization_date: 'Last modernization date',
+  last_modernization_opsc_app: 'OPSC application number',
+  dsa_closeout_status: 'DSA closeout status',
+  dsa_certification_date: 'DSA certification date',
+  loaded_classroom_count: 'Loaded classrooms',
+  classroom_loading_breakdown: 'Classrooms by loading category',
+};
+
+/** First validation problem, named the way the form names the field. */
+export function grantDataIssue(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return 'Invalid input';
+  const [field, subField] = issue.path;
+  const label =
+    typeof subField === 'string' && subField in CLASSROOM_LOADING_LABELS
+      ? `Classrooms, ${CLASSROOM_LOADING_LABELS[subField as ClassroomLoadingKey]}`
+      : GRANT_FIELD_LABELS[String(field)];
+  return label ? `${label}: ${issue.message}` : issue.message;
 }
 
 function sameValue(a: unknown, b: unknown): boolean {

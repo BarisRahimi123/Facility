@@ -124,7 +124,7 @@ export function CreateProjectDialog({
               id="new-project-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Roof and HVAC modernization"
+              placeholder="Example: Roof and HVAC modernization"
               maxLength={200}
               required
               disabled={isSaving}

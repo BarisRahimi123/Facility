@@ -191,8 +191,11 @@ export function ExhibitDialog({ projectId, attachable, editing, onClose }: Exhib
             <div className="space-y-1.5">
               <Label htmlFor="exhibit-role">What it shows</Label>
               <Select
+                // Remounted per kind of record, so the value and its options always arrive together.
+                key={linkType ?? 'none'}
                 value={role ?? undefined}
-                onValueChange={(value) => setRole(value as ExhibitRole)}
+                // Radix reports '' when a select inside a form gets new options. That is not a choice.
+                onValueChange={(value) => value && setRole(value as ExhibitRole)}
                 disabled={isSaving || roleOptions.length === 0}
               >
                 <SelectTrigger id="exhibit-role">
@@ -213,10 +216,13 @@ export function ExhibitDialog({ projectId, attachable, editing, onClose }: Exhib
                 id="exhibit-title"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder={selected?.label ?? editing?.source?.label ?? ''}
                 maxLength={300}
                 disabled={isSaving}
+                aria-describedby="exhibit-title-hint"
               />
+              <p id="exhibit-title-hint" className="text-sm text-muted-foreground">
+                Left blank, the exhibit uses the name of the record.
+              </p>
             </div>
           </div>
 
@@ -227,7 +233,7 @@ export function ExhibitDialog({ projectId, attachable, editing, onClose }: Exhib
                 id="exhibit-alt"
                 value={altText}
                 onChange={(event) => setAltText(event.target.value)}
-                placeholder="Water-stained ceiling tiles above the library stacks"
+                placeholder="Example: Water-stained ceiling tiles above the library stacks"
                 maxLength={500}
                 disabled={isSaving}
               />

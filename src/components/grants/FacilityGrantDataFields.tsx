@@ -47,7 +47,7 @@ export function FacilityGrantDataFields({ value, onChange, disabled }: FacilityG
             id="grant-grade-span"
             value={value.grade_span}
             onChange={(event) => set('grade_span', event.target.value)}
-            placeholder="K-5"
+            placeholder="Example: K-5"
             className={inputClass}
             disabled={disabled}
           />

@@ -147,6 +147,14 @@ export function buildingItem(row: SnapshotRow, facilityId: string): ExhibitSourc
   };
 }
 
+const EXHIBIT_SOURCE_ORDER: ProjectLinkType[] = [
+  ProjectLinkTypes.FACILITY_PHOTO,
+  ProjectLinkTypes.BUILDING_PHOTO,
+  ProjectLinkTypes.DOCUMENT,
+  ProjectLinkTypes.MAINTENANCE_TASK,
+  ProjectLinkTypes.RENOVATION,
+];
+
 /**
  * Reads the photos, documents, work orders, and renovation records of one
  * facility. Buildings and building systems come from the snapshot rows the
@@ -245,6 +253,12 @@ export async function loadExhibitSources(
           ),
         ]),
   ]);
+
+  // The reads finish in any order. Group by kind so the picker lists records the same way every time.
+  const kindOrder = new Map(EXHIBIT_SOURCE_ORDER.map((linkType, index) => [linkType, index]));
+  const rank = (linkType: ProjectLinkType) => kindOrder.get(linkType) ?? EXHIBIT_SOURCE_ORDER.length;
+  items.sort((a, b) => rank(a.link_type) - rank(b.link_type));
+  unavailable.sort((a, b) => rank(a) - rank(b));
 
   return { items, unavailable };
 }

@@ -9,6 +9,7 @@ import {
   facilityGrantDataSchema,
   facilityGrantFormFromRow,
   facilityGrantInputFromForm,
+  grantDataIssue,
 } from './statutorySchemas';
 
 describe('facility grant data form', () => {
@@ -157,5 +158,28 @@ describe('changedFields', () => {
     const changes = changedFields(before, after);
     expect(Object.keys(changes)).toEqual(['pupil_capacity']);
     expect(facilityGrantDataSchema.safeParse(changes).success).toBe(false);
+  });
+});
+
+describe('grantDataIssue', () => {
+  function issueFor(schema: typeof facilityGrantDataSchema | typeof buildingGrantDataSchema, input: unknown) {
+    const result = schema.safeParse(input);
+    return result.success ? null : grantDataIssue(result.error);
+  }
+
+  it('names the field the way the form labels it', () => {
+    expect(issueFor(facilityGrantDataSchema, { enrollment: 99_999_999 })).toBe(
+      'Current enrollment: Enter a number up to 10,000,000'
+    );
+    expect(issueFor(facilityGrantDataSchema, { fit_score: 140 })).toBe('FIT score: Enter a number from 0 to 100');
+    expect(issueFor(buildingGrantDataSchema, { loaded_classroom_count: 2.5 })).toBe(
+      'Loaded classrooms: Enter a whole number'
+    );
+  });
+
+  it('names the loading category inside the breakdown', () => {
+    expect(issueFor(buildingGrantDataSchema, { classroom_loading_breakdown: { k_6: -1 } })).toBe(
+      'Classrooms, Grades K-6: Cannot be negative'
+    );
   });
 });

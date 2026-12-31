@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FIT_RATING_LABELS, formatCalendarDate } from '@/lib/grants/labels';
 import type { SnapshotFacilityFacts, SnapshotRow } from '@/lib/grants/snapshot';
-import { DataGapKinds, DataGapLink } from '../gaps/DataGapLink';
+import { DataGapLink } from '../gaps/DataGapLink';
+import { DataGapKinds } from '../gaps/dataGapKinds';
 
 interface SchoolFactsCardProps {
   facility: SnapshotFacilityFacts;

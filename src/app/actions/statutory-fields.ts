@@ -3,10 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { getDistrictAccess, requireGrantUser } from '@/lib/grants/access';
 import { writeGrantAudit } from '@/lib/grants/audit';
-import { firstIssue, type ActionResult } from '@/lib/grants/schemas';
+import type { ActionResult } from '@/lib/grants/schemas';
 import {
   buildingGrantDataSchema,
   facilityGrantDataSchema,
+  grantDataIssue,
   type BuildingGrantDataInput,
   type FacilityGrantDataInput,
 } from '@/lib/grants/statutorySchemas';
@@ -65,7 +66,7 @@ export async function updateFacilityGrantData(
   return run(async () => {
     const user = await requireGrantUser();
     const parsed = facilityGrantDataSchema.safeParse(input);
-    if (!parsed.success) throw new Error(firstIssue(parsed.error));
+    if (!parsed.success) throw new Error(grantDataIssue(parsed.error));
 
     const admin = getServiceRoleClient();
     const { data: facility, error: facilityError } = await admin
@@ -108,7 +109,7 @@ export async function updateBuildingGrantData(
   return run(async () => {
     const user = await requireGrantUser();
     const parsed = buildingGrantDataSchema.safeParse(input);
-    if (!parsed.success) throw new Error(firstIssue(parsed.error));
+    if (!parsed.success) throw new Error(grantDataIssue(parsed.error));
 
     const admin = getServiceRoleClient();
     const { data: building, error: buildingError } = await admin

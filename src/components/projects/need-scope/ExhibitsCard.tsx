@@ -6,6 +6,16 @@ import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { removeCapitalProjectLink } from '@/app/actions/capital-projects';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -45,10 +55,12 @@ export function ExhibitsCard({
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [confirmingRemoval, setConfirmingRemoval] = useState<ResolvedProjectLink | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const isBusy = isRefreshing || removingId !== null;
 
   async function handleRemove(exhibit: ResolvedProjectLink) {
+    setConfirmingRemoval(null);
     setRemovingId(exhibit.link.id);
     const result = await removeCapitalProjectLink(exhibit.link.id);
     setRemovingId(null);
@@ -171,7 +183,7 @@ export function ExhibitsCard({
                         variant="ghost"
                         size="sm"
                         className="text-destructive hover:text-destructive"
-                        onClick={() => handleRemove(exhibit)}
+                        onClick={() => setConfirmingRemoval(exhibit)}
                         disabled={isBusy}
                         aria-label={`Remove exhibit ${title}`}
                       >
@@ -185,6 +197,31 @@ export function ExhibitsCard({
           </ul>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={confirmingRemoval !== null}
+        onOpenChange={(open) => !open && setConfirmingRemoval(null)}
+      >
+        <AlertDialogContent className="bg-background text-foreground border border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this exhibit?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmingRemoval?.link.title ?? confirmingRemoval?.source?.label ?? 'This exhibit'} will be
+              detached from the project, and its title, description, and notes here will be lost. The
+              original record stays on the school.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep exhibit</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => confirmingRemoval && handleRemove(confirmingRemoval)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Remove exhibit
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {dialog && (
         <ExhibitDialog

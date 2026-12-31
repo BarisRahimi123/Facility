@@ -82,7 +82,7 @@ export function BuildingGrantDataFields({ value, onChange, disabled }: BuildingG
             id="grant-last-modernization-app"
             value={value.last_modernization_opsc_app}
             onChange={(event) => set('last_modernization_opsc_app', event.target.value)}
-            placeholder="57/12345-00-001"
+            placeholder="Example: 57/12345-00-001"
             className={inputClass}
             disabled={disabled}
           />

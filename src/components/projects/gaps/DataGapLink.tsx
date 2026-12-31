@@ -5,17 +5,13 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import type { SnapshotRow } from '@/lib/grants/snapshot';
 import type { Facility } from '@/types/facility';
+import { DataGapKinds, type DataGapKind } from './dataGapKinds';
 
 // The real editors from the facility and building pages. Loaded only when a
 // gap link is used, so the workspace does not ship them up front.
 const EditFacilityModal = dynamic(() => import('@/components/facility/EditFacilityModal'), { ssr: false });
 const EditBuildingModal = dynamic(() => import('@/components/building/EditBuildingModal'), { ssr: false });
 
-export const DataGapKinds = {
-  FACILITY: 'facility',
-  BUILDING: 'building',
-} as const;
-export type DataGapKind = typeof DataGapKinds[keyof typeof DataGapKinds];
 
 interface DataGapLinkProps {
   kind: DataGapKind;

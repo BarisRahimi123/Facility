@@ -11,7 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CONSTRUCTION_TYPE_LABELS, formatCalendarDate } from '@/lib/grants/labels';
 import type { SnapshotBuildingFacts, SnapshotRow } from '@/lib/grants/snapshot';
 import { ExhibitRoles, ProjectLinkTypes } from '@/types/grants';
-import { DataGapKinds, DataGapLink } from '../gaps/DataGapLink';
+import { DataGapLink } from '../gaps/DataGapLink';
+import { DataGapKinds } from '../gaps/dataGapKinds';
 
 export interface ScopeBuilding {
   facts: SnapshotBuildingFacts;

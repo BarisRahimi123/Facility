@@ -304,7 +304,7 @@ export function ProjectDetailsForm({ project, canWrite, districtUsesPla }: Proje
                 id="project-match-source"
                 value={form.local_match_source}
                 onChange={(event) => set('local_match_source', event.target.value)}
-                placeholder="Measure B bond, developer fees"
+                placeholder="Example: Measure B bond"
                 maxLength={500}
                 disabled={isLocked}
               />
