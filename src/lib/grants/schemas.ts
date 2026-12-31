@@ -113,11 +113,11 @@ export type UpdateCapitalProjectLinkInput = z.input<typeof updateCapitalProjectL
 
 export const grantTemplateKeySchema = z.enum(valuesOf(GrantTemplateKeys));
 
+// `readiness_score` is not accepted: the server computes it from live rows.
 export const updateGrantPacketSchema = z
   .object({
     answers: z.record(z.unknown()),
     status: z.enum(valuesOf(GrantPacketStatuses)),
-    readiness_score: z.number().int().min(0).max(100),
   })
   .partial()
   .strict()

@@ -28,10 +28,17 @@ import {
   type UpdateDistrictFundingProfileInput,
   type UpdateGrantPacketInput,
 } from '@/lib/grants/schemas';
-import { buildFactsSnapshot } from '@/lib/grants/snapshot';
+import {
+  assertPacketCanBeReady,
+  evaluatePacket,
+  loadPacketSource,
+  syncPacketReadiness,
+} from '@/lib/grants/packetStore';
+import { buildFactsSnapshot, type SnapshotClient } from '@/lib/grants/snapshot';
 import { listAccessibleDistrictIds } from '@/lib/planAccess';
 import { getServiceRoleClient } from '@/lib/supabase/server';
 import {
+  GrantPacketStatuses,
   ProjectLinkTypes,
   type CapitalProject,
   type CapitalProjectLink,
@@ -486,7 +493,7 @@ export async function createGrantPacket(
           .single();
     if (error || !data) throw new Error(error?.message || 'Could not create the packet');
 
-    const packet = data as GrantPacket;
+    const packet = await syncPacketReadiness(admin, data as GrantPacket);
     await audit(admin, user, project.district_id, 'grant_packet.create', 'grant_packet', packet.id, {
       project_id: project.id,
       template_key: packet.template_key,
@@ -518,10 +525,11 @@ export async function refreshGrantPacketSnapshot(packetId: string): Promise<Acti
       project_id: packet.project_id,
     });
     revalidateProject(packet.project_id);
-    return data as GrantPacket;
+    return syncPacketReadiness(admin, data as GrantPacket);
   });
 }
 
+/** Changes answers or status. The readiness score is recomputed here and never taken from the caller. */
 export async function updateGrantPacket(
   packetId: string,
   input: UpdateGrantPacketInput
@@ -535,6 +543,11 @@ export async function updateGrantPacket(
     const packet = await loadPacket(admin, packetId);
     await assertDistrictWrite(user.id, packet.district_id);
 
+    const source = await loadPacketSource(admin as unknown as SnapshotClient, packet.project_id);
+    if (parsed.data.status === GrantPacketStatuses.READY) {
+      assertPacketCanBeReady(evaluatePacket(packet.template_key, parsed.data.answers ?? packet.answers, source));
+    }
+
     const { data, error } = await admin
       .from('grant_packets')
       .update(parsed.data)
@@ -545,7 +558,7 @@ export async function updateGrantPacket(
     if (error || !data) throw new Error(error?.message || 'Could not save the packet');
 
     revalidateProject(packet.project_id);
-    return data as GrantPacket;
+    return syncPacketReadiness(admin, data as GrantPacket, source);
   });
 }
 

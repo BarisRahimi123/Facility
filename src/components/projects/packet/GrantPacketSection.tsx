@@ -1,25 +1,53 @@
+import type { ReactNode } from 'react';
+import { notFound } from 'next/navigation';
+import { MODERNIZATION_DISCLAIMER } from '@/lib/grants/eligibility';
+import { GRANT_PACKET_STATUS_LABELS } from '@/lib/grants/packetLabels';
+import { loadPacketWorkspace } from '@/lib/grants/packetWorkspace';
 import type { ProjectWorkspaceContext } from '@/lib/grants/projectWorkspace';
-import { SectionPlaceholder } from '../workspace/SectionPlaceholder';
+import { PacketTemplatePanel } from './PacketTemplatePanel';
+import { PacketTemplateTabs, type PacketTemplateTab } from './PacketTemplateTabs';
 
 interface GrantPacketSectionProps {
   context: ProjectWorkspaceContext;
 }
 
-// PHASE 3 PLACEHOLDER.
-// The Grant Packet section is built in this folder (src/components/projects/packet/)
-// and rendered by src/app/(app)/projects/[id]/(workspace)/packet/page.tsx.
-// Replace the body of this component; keep its name and props so the page needs no change.
-export function GrantPacketSection({ context }: GrantPacketSectionProps) {
+/**
+ * Grant Packet: one readiness packet per template. Facts come from the live
+ * school, building, and district records; staff add the narrative and budget.
+ */
+export async function GrantPacketSection({ context }: GrantPacketSectionProps) {
+  const workspace = await loadPacketWorkspace(context.project.id);
+  if (!workspace) notFound();
+
+  const tabs: PacketTemplateTab[] = workspace.templates.map((view) => ({
+    key: view.template.key,
+    label: view.template.short_name,
+    status: view.packet
+      ? `${view.evaluation.readiness.score}% · ${GRANT_PACKET_STATUS_LABELS[view.packet.status]}`
+      : 'Not started',
+  }));
+  const panels: Record<string, ReactNode> = {};
+  for (const view of workspace.templates) {
+    panels[view.template.key] = <PacketTemplatePanel workspace={workspace} view={view} />;
+  }
+  const firstStarted = workspace.templates.find((view) => view.packet !== null);
+
   return (
-    <SectionPlaceholder
-      title="Grant Packet"
-      summary={`The readiness packet for ${context.project.name} is not available yet. Nothing has been generated or stored for this project.`}
-      planned={[
-        'Template choice: School Facility Program modernization readiness, or a generic facilities grant',
-        'Facts pulled from the school, its buildings, and the district record, with links to fill in missing data',
-        'Eligibility hints, local match estimate, and a checklist with owners',
-        'Narrative sections with a review step, and a print view',
-      ]}
-    />
+    <div className="space-y-6">
+      <p
+        role="note"
+        className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-muted-foreground"
+      >
+        <span className="font-medium text-foreground">{MODERNIZATION_DISCLAIMER}</span> A packet here helps
+        the district prepare. It is not an application, and it does not decide eligibility or funding. The
+        district still submits in OPSC Online or the funder&apos;s own portal.
+      </p>
+
+      <PacketTemplateTabs
+        tabs={tabs}
+        defaultTab={(firstStarted ?? workspace.templates[0]).template.key}
+        panels={panels}
+      />
+    </div>
   );
 }
