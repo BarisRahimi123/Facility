@@ -1,6 +1,8 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 
+let supabaseInstance: ReturnType<typeof createBrowserClient> | null = null;
+
 export function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -12,57 +14,24 @@ export function createClient() {
     throw new Error('Supabase environment variables are required. Please check your .env.local file.');
   }
 
-  return createBrowserClient(supabaseUrl, supabaseAnonKey, {
+  if (supabaseInstance) {
+    return supabaseInstance;
+  }
+
+  // Use the SSR cookie session. A localStorage adapter hides the cookie session and hangs getSession().
+  supabaseInstance = createBrowserClient(supabaseUrl, supabaseAnonKey, {
     auth: {
       flowType: 'pkce',
       detectSessionInUrl: true,
       persistSession: true,
       autoRefreshToken: true,
-      // Storage adapter for Safari compatibility
-      storage: {
-        getItem: (key: string) => {
-          if (typeof window === 'undefined') return null;
-          try {
-            return window.localStorage.getItem(key);
-          } catch {
-            // Fallback to sessionStorage for Safari private mode
-            try {
-              return window.sessionStorage.getItem(key);
-            } catch {
-              return null;
-            }
-          }
-        },
-        setItem: (key: string, value: string) => {
-          if (typeof window === 'undefined') return;
-          try {
-            window.localStorage.setItem(key, value);
-          } catch {
-            // Fallback to sessionStorage for Safari private mode
-            try {
-              window.sessionStorage.setItem(key, value);
-            } catch {
-              console.warn('Unable to store auth data');
-            }
-          }
-        },
-        removeItem: (key: string) => {
-          if (typeof window === 'undefined') return;
-          try {
-            window.localStorage.removeItem(key);
-            window.sessionStorage.removeItem(key);
-          } catch {
-            console.warn('Unable to remove auth data');
-          }
-        }
-      }
     }
-    // Let Supabase handle cookies with its default implementation
   });
+
+  return supabaseInstance;
 }
 
 // Export a singleton instance for convenience - but only create it when accessed
-let supabaseInstance: ReturnType<typeof createClient> | null = null;
 export const supabase = new Proxy({} as ReturnType<typeof createClient>, {
   get(target, prop, receiver) {
     if (!supabaseInstance) {

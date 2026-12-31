@@ -31,6 +31,8 @@ import { Building } from '@/types/building';
 import toast from 'react-hot-toast';
 import { getDocuments } from '@/app/actions/documents';
 import { FacilityDocumentsWithFolders } from '@/components/facility/FacilityDocumentsWithFolders';
+import { FacilityPlans } from '@/components/plans/FacilityPlans';
+import { FacilityPlanGap } from '@/components/plans/FacilityPlanGap';
 import { FacilityPhotos } from '@/components/facility/FacilityPhotos';
 import { MatterportSettings } from '@/components/facility/MatterportSettings';
 import { MasterCalendar } from '@/components/calendar/MasterCalendar';
@@ -588,6 +590,12 @@ export default function FacilityOverviewPage() {
             </TabsTrigger>
 
             <TabsTrigger 
+              value="plans"
+              className="text-muted-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/80 data-[state=active]:text-primary-foreground hover:text-foreground hover:bg-accent transition-all duration-200 rounded-lg"
+            >
+              Plans
+            </TabsTrigger>
+            <TabsTrigger 
               value="documents"
               className="text-muted-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/80 data-[state=active]:text-primary-foreground hover:text-foreground hover:bg-accent transition-all duration-200 rounded-lg"
             >
@@ -616,6 +624,7 @@ export default function FacilityOverviewPage() {
           </TabsList>
           
           <TabsContent value="overview" className="space-y-8">
+            <FacilityPlanGap facilityId={facilityId} />
             {/* Key Metrics - Theme-aware Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card className="bg-card border-border shadow-sm hover:shadow-xl hover:shadow-primary/10 transition-all duration-300">
@@ -989,6 +998,10 @@ export default function FacilityOverviewPage() {
             />
           </TabsContent>
           
+
+          <TabsContent value="plans" className="space-y-6">
+            <FacilityPlans facilityId={facilityId} />
+          </TabsContent>
 
           <TabsContent value="documents" className="space-y-6">
             <FacilityDocumentsWithFolders

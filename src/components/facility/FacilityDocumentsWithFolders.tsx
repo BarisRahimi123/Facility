@@ -159,7 +159,7 @@ export function FacilityDocumentsWithFolders({ facilityId, documents, onDocument
   // Load folders and documents based on current location
   useEffect(() => {
     loadFoldersAndDocuments();
-  }, [facilityId, currentFolder]);
+  }, [facilityId, currentFolder, documents]);
 
   const loadFoldersAndDocuments = async () => {
     setIsLoading(true);

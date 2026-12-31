@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase/server-client';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
 
 // In a real application, these settings would be stored encrypted in a database
 // For now, we'll use in-memory storage and environment variables as fallback

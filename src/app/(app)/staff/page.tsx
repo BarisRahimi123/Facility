@@ -153,16 +153,16 @@ async function getStaffDashboardData(): Promise<{ data: StaffDashboardData | nul
   try {
     console.log('🔍 Staff: Starting dashboard data load...');
     
-    // TEMPORARY: Skip Supabase calls and return empty data (will show demo mode)
-    console.log('🚀 Staff: Using temporary bypass - returning empty data for demo mode');
-    return { data: null, error: null }; // This will trigger demo mode
-    
-    // TODO: Re-enable full data loading once we identify the hanging issue
-    /*
     const supabase = createClient();
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
+    const authResult = await Promise.race([
+      supabase.auth.getUser(),
+      new Promise<{ data: { user: null }; error: Error }>((resolve) => {
+        setTimeout(() => resolve({ data: { user: null }, error: new Error('Auth timed out') }), 4000);
+      }),
+    ]);
+    const user = authResult.data.user;
+    if (authResult.error || !user) {
       return { data: null, error: 'User not authenticated' };
     }
 
@@ -223,7 +223,7 @@ async function getStaffDashboardData(): Promise<{ data: StaffDashboardData | nul
         rooms (
           id,
           room_number,
-          type,
+          room_function,
           building_id,
           buildings (
             name,
@@ -278,7 +278,7 @@ async function getStaffDashboardData(): Promise<{ data: StaffDashboardData | nul
           *,
           rooms (
             id,
-            number,
+            room_number,
             building_id,
             buildings (
               name,
@@ -338,8 +338,8 @@ async function getStaffDashboardData(): Promise<{ data: StaffDashboardData | nul
     // Transform assigned rooms
     const assignedRooms = roomAssignments?.map((assignment: any) => ({
       id: assignment.rooms.id,
-      number: assignment.rooms.number,
-      type: assignment.rooms.type,
+      number: assignment.rooms.room_number,
+      type: assignment.rooms.room_function,
       building_id: assignment.rooms.building_id,
       building_name: assignment.rooms.buildings.name,
       facility_id: assignment.rooms.buildings.facility_id,
@@ -359,7 +359,6 @@ async function getStaffDashboardData(): Promise<{ data: StaffDashboardData | nul
     };
 
     return { data: dashboardData, error: null };
-    */
   } catch (error) {
     console.error('Error in getStaffDashboardData:', error);
     return { data: null, error: 'Failed to fetch dashboard data' };

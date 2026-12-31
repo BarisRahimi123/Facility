@@ -17,6 +17,7 @@
 
 # misc
 .DS_Store
+supabase/supabase-cli/supabase.exe
 *.pem
 
 # debug
@@ -63,6 +64,8 @@ Thumbs.db
 
 # Test files
 *.test.*
+!src/lib/sheetNumber.test.ts
+!src/lib/districtIsolation.test.ts
 *.spec.*
 **/test/**
 **/tests/**
