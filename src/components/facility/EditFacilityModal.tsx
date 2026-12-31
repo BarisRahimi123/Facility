@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,14 +9,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { updateFacility } from '@/app/actions/facilities';
+import { updateFacilityGrantData } from '@/app/actions/statutory-fields';
+import { FacilityGrantDataFields } from '@/components/grants/FacilityGrantDataFields';
+import { changedFields, facilityGrantFormFromRow, facilityGrantInputFromForm } from '@/lib/grants/statutorySchemas';
 import type { Facility, FacilityType, FacilityStatus } from '@/types/facility';
-import { Building2, Users, MapPin, Settings, Toilet } from 'lucide-react';
+import { Building2, ClipboardList, Users, MapPin, Settings, Toilet } from 'lucide-react';
 
 interface EditFacilityModalProps {
   facility: Facility;
   isOpen: boolean;
   onClose: () => void;
   onUpdate: (updatedFacility: Facility) => void;
+  /** Open scrolled to the grant and master-plan section, for links from a capital project. */
+  focusGrantData?: boolean;
 }
 
 export default function EditFacilityModal({
@@ -24,12 +29,30 @@ export default function EditFacilityModal({
   isOpen,
   onClose,
   onUpdate,
+  focusGrantData = false,
 }: EditFacilityModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const [initialGrantForm] = useState(() => facilityGrantFormFromRow({ ...facility }));
+  const [grantForm, setGrantForm] = useState(initialGrantForm);
+  const [grantError, setGrantError] = useState<string | null>(null);
+  const grantSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen || !focusGrantData) return;
+    // The dialog content mounts in a portal after the open animation starts.
+    const timer = window.setTimeout(() => {
+      grantSectionRef.current?.scrollIntoView({ block: 'start' });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, focusGrantData]);
+
+  // A school reached from a capital project may have incomplete basic
+  // information. That must not stop staff from recording grant data.
+  const isBasicInfoRequired = !focusGrantData;
 
   // Parse address into components
-  const addressParts = facility.address.split(',').map(part => part.trim());
+  const addressParts = (facility.address ?? '').split(',').map(part => part.trim());
   const [street, city, stateZip] = addressParts;
   const [state, zip] = stateZip ? stateZip.split(' ').map(part => part.trim()) : ['', ''];
 
@@ -64,6 +87,7 @@ export default function EditFacilityModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setGrantError(null);
 
     try {
       const form = new FormData();
@@ -98,6 +122,23 @@ export default function EditFacilityModal({
 
       await updateFacility(facility.id, form);
 
+      // Grant and master-plan data has its own district-checked action. Only the
+      // fields that changed are sent.
+      let grantData: Partial<Facility> = {};
+      const grantChanges = changedFields(
+        facilityGrantInputFromForm(initialGrantForm),
+        facilityGrantInputFromForm(grantForm)
+      );
+      if (Object.keys(grantChanges).length > 0) {
+        const grantResult = await updateFacilityGrantData(facility.id, grantChanges);
+        if (!grantResult.ok) {
+          setGrantError(grantResult.error);
+          grantSectionRef.current?.scrollIntoView({ block: 'start' });
+          return;
+        }
+        grantData = grantResult.data;
+      }
+
       const updatedFacility: Facility = {
         ...facility,
         name: formData.name,
@@ -122,6 +163,7 @@ export default function EditFacilityModal({
         staff_toilets: parseInt(formData.staffToilets) || 0,
         staff_sinks: parseInt(formData.staffSinks) || 0,
         staff_restrooms_count: parseInt(formData.staffRestroomsCount) || 0,
+        ...grantData,
         updated_at: new Date().toISOString(),
       };
 
@@ -144,7 +186,7 @@ export default function EditFacilityModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-background text-foreground border border-border sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="pb-6">
           <div className="flex items-center gap-3">
@@ -186,7 +228,7 @@ export default function EditFacilityModal({
                     value={formData.street}
                     onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                     className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
-                    required
+                    required={isBasicInfoRequired}
                   />
                 </div>
                 <div>
@@ -195,7 +237,7 @@ export default function EditFacilityModal({
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                     className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
-                    required
+                    required={isBasicInfoRequired}
                   />
                 </div>
               </div>
@@ -207,7 +249,7 @@ export default function EditFacilityModal({
                     value={formData.state}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                     className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
-                    required
+                    required={isBasicInfoRequired}
                   />
                 </div>
                 <div>
@@ -216,7 +258,7 @@ export default function EditFacilityModal({
                     value={formData.zip}
                     onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
                     className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
-                    required
+                    required={isBasicInfoRequired}
                   />
                 </div>
               </div>
@@ -290,7 +332,7 @@ export default function EditFacilityModal({
                   value={formData.squareFootage}
                   onChange={(e) => setFormData({ ...formData, squareFootage: e.target.value })}
                   className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
-                  required
+                  required={isBasicInfoRequired}
                 />
               </div>
               <div>
@@ -300,7 +342,7 @@ export default function EditFacilityModal({
                   value={formData.yearBuilt}
                   onChange={(e) => setFormData({ ...formData, yearBuilt: e.target.value })}
                   className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
-                  required
+                  required={isBasicInfoRequired}
                 />
               </div>
               <div>
@@ -312,10 +354,33 @@ export default function EditFacilityModal({
                   className="bg-input border-border text-foreground placeholder-muted-foreground focus:border-ring focus:ring-ring/20 h-11"
                   min="0"
                   max="100"
-                  required
+                  required={isBasicInfoRequired}
                 />
               </div>
             </div>
+          </div>
+
+          {/* Grant and master-plan data Section */}
+          <div ref={grantSectionRef} className="space-y-6 scroll-mt-4">
+            <div className="flex items-center gap-3 pb-4 border-b border-border">
+              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/20">
+                <ClipboardList className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Grant and Master-Plan Data</h3>
+                <p className="text-sm text-muted-foreground">
+                  Used by capital projects and grant packets. Leave a field blank if it has not been recorded.
+                </p>
+              </div>
+            </div>
+
+            <FacilityGrantDataFields value={grantForm} onChange={setGrantForm} disabled={isLoading} />
+
+            {grantError && (
+              <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                Grant and master-plan data was not saved: {grantError}
+              </p>
+            )}
           </div>
 
           {/* Restroom Information Section */}

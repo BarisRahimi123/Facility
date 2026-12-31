@@ -44,6 +44,7 @@ import { createFacilityInvitation, ShareRequest } from '@/app/actions/facilitySh
 import UploadEmergencyDocumentModal from '@/components/facility/UploadEmergencyDocumentModal';
 import EmergencyDocumentsView from '@/components/facility/EmergencyDocumentsView';
 import { FacilityFields } from '@/components/facility/FacilityFields';
+import { FacilityProjects } from '@/components/projects/FacilityProjects';
 import { getEmergencyDocumentCounts } from '@/app/actions/emergencyDocuments';
 import {
   AlertDialog,
@@ -596,6 +597,12 @@ export default function FacilityOverviewPage() {
               Plans
             </TabsTrigger>
             <TabsTrigger 
+              value="projects"
+              className="text-muted-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/80 data-[state=active]:text-primary-foreground hover:text-foreground hover:bg-accent transition-all duration-200 rounded-lg"
+            >
+              Projects
+            </TabsTrigger>
+            <TabsTrigger 
               value="documents"
               className="text-muted-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/80 data-[state=active]:text-primary-foreground hover:text-foreground hover:bg-accent transition-all duration-200 rounded-lg"
             >
@@ -1001,6 +1008,10 @@ export default function FacilityOverviewPage() {
 
           <TabsContent value="plans" className="space-y-6">
             <FacilityPlans facilityId={facilityId} />
+          </TabsContent>
+
+          <TabsContent value="projects" className="space-y-6">
+            <FacilityProjects facilityId={facilityId} facilityName={facility.name} />
           </TabsContent>
 
           <TabsContent value="documents" className="space-y-6">

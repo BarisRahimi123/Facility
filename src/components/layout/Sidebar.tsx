@@ -11,7 +11,8 @@ import {
   Map,
   CheckSquare,
   UserCircle,
-  UserPlus
+  UserPlus,
+  ClipboardList
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -27,7 +28,7 @@ export default function Sidebar() {
   const { toast } = useToast();
   const { user, loading: isLoading } = useAuth();
   const userRole = user?.role || null;
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) => pathname === href || (pathname?.startsWith(`${href}/`) ?? false);
   
   // Use a consistent initial href to prevent hydration mismatches
   // Default to "/" during initial render, will update after hydration
@@ -129,6 +130,11 @@ export default function Sidebar() {
           href: '/maintenance',
           label: 'Maintenance',
           icon: Wrench,
+        },
+        {
+          href: '/projects',
+          label: 'Projects',
+          icon: ClipboardList,
         },
         {
           href: '/admin/reservations',

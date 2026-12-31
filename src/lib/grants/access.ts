@@ -54,3 +54,34 @@ export async function assertDistrictManage(userId: string, districtId: string): 
   }
   return access;
 }
+
+/** Districts where the caller may create or change capital projects. */
+export async function listWritableDistrictIds(userId: string): Promise<'all' | string[]> {
+  const admin = getServiceRoleClient();
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
+    admin.from('users').select('role').eq('id', userId).maybeSingle(),
+    admin
+      .from('district_memberships')
+      .select('district_id, role, is_active, districts(agreement_status)')
+      .eq('user_id', userId),
+  ]);
+  if (profile?.role === 'master_admin') return 'all';
+
+  return (memberships ?? [])
+    .filter((membership) => {
+      const district = membership.districts as
+        | { agreement_status?: string }
+        | { agreement_status?: string }[]
+        | null;
+      const agreementStatus = Array.isArray(district)
+        ? district[0]?.agreement_status
+        : district?.agreement_status;
+      return resolveDistrictAccess({
+        profile_role: profile?.role ?? null,
+        membership_role: membership.role ?? null,
+        membership_is_active: membership.is_active === true,
+        agreement_status: agreementStatus ?? null,
+      }).can_write;
+    })
+    .map((membership) => membership.district_id as string);
+}

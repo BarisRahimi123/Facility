@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateBuilding } from '@/app/actions/buildings';
+import { updateBuildingGrantData } from '@/app/actions/statutory-fields';
+import { BuildingGrantDataFields } from '@/components/grants/BuildingGrantDataFields';
 import {
   Dialog,
   DialogContent,
@@ -23,11 +25,19 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
+import {
+  changedFields,
+  buildingGrantFormFromRow,
+  buildingGrantInputFromForm,
+  type BuildingGrantForm,
+} from '@/lib/grants/statutorySchemas';
 
 interface EditBuildingModalProps {
   building: any;
   isOpen: boolean;
   onClose: () => void;
+  /** Open scrolled to the grant and master-plan section, for links from a capital project. */
+  focusGrantData?: boolean;
 }
 
 const buildingTypes = [
@@ -43,7 +53,9 @@ const buildingTypes = [
   'other'
 ];
 
-export default function EditBuildingModal({ building, isOpen, onClose }: EditBuildingModalProps) {
+const inputClass = 'bg-input border-border text-foreground placeholder:text-muted-foreground';
+
+export default function EditBuildingModal({ building, isOpen, onClose, focusGrantData = false }: EditBuildingModalProps) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -56,12 +68,15 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
   const [constructionDate, setConstructionDate] = useState('');
   const [yearBuilt, setYearBuilt] = useState('');
   const [notes, setNotes] = useState('');
+  const [initialGrantForm, setInitialGrantForm] = useState<BuildingGrantForm>(() => buildingGrantFormFromRow({}));
+  const [grantForm, setGrantForm] = useState<BuildingGrantForm>(initialGrantForm);
+  const [grantError, setGrantError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const grantSectionRef = useRef<HTMLDivElement>(null);
 
   // Initialize form values when building changes
   useEffect(() => {
     if (building) {
-      console.log('EditBuildingModal received building data:', JSON.stringify(building, null, 2));
-      
       setName(building.name || '');
       setBuildingNumber(building.building_number || '');
       setBuildingType(building.building_type || '');
@@ -69,16 +84,28 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
       setConstructionDate(building.construction_date || '');
       setYearBuilt(building.year_built?.toString() || '');
       setNotes(building.notes || '');
+      const nextGrantForm = buildingGrantFormFromRow(building);
+      setInitialGrantForm(nextGrantForm);
+      setGrantForm(nextGrantForm);
+      setGrantError(null);
+      setSaveError(null);
     }
   }, [building]);
 
   useEffect(() => {
-    console.log('EditBuildingModal isOpen prop changed:', isOpen);
-  }, [isOpen]);
+    if (!isOpen || !focusGrantData) return;
+    // The dialog content mounts in a portal after the open animation starts.
+    const timer = window.setTimeout(() => {
+      grantSectionRef.current?.scrollIntoView({ block: 'start' });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, focusGrantData]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
+    setGrantError(null);
+    setSaveError(null);
 
     try {
       const formData = new FormData();
@@ -89,29 +116,36 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
       formData.append('construction_date', constructionDate);
       formData.append('year_built', yearBuilt);
       formData.append('notes', notes);
-      
-      console.log('Submitting building data:', {
-        name,
-        building_number: buildingNumber,
-        building_type: buildingType,
-        square_footage: squareFootage,
-        construction_date: constructionDate,
-        year_built: yearBuilt,
-        notes
-      });
-      
+
       await updateBuilding(building.id, formData);
-      
+
+      // Grant and master-plan data has its own district-checked action. Only the
+      // fields that changed are sent.
+      const grantChanges = changedFields(
+        buildingGrantInputFromForm(initialGrantForm),
+        buildingGrantInputFromForm(grantForm)
+      );
+      if (Object.keys(grantChanges).length > 0) {
+        const grantResult = await updateBuildingGrantData(building.id, grantChanges);
+        if (!grantResult.ok) {
+          setGrantError(grantResult.error);
+          grantSectionRef.current?.scrollIntoView({ block: 'start' });
+          router.refresh();
+          return;
+        }
+      }
+
       toast({
         title: 'Building updated',
         description: 'The building has been updated successfully.',
         variant: 'success',
       });
-      
+
       onClose();
       router.refresh();
     } catch (error) {
       console.error('Error updating building:', error);
+      setSaveError(error instanceof Error ? error.message : 'An unknown error occurred');
       toast({
         title: 'Failed to update building',
         description: error instanceof Error ? error.message : 'An unknown error occurred',
@@ -124,21 +158,26 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
 
   if (!building) return null;
 
+  // Buildings created elsewhere can carry a type outside this list. Keep the
+  // stored value selectable so the form can still be saved.
+  const storedType = typeof building.building_type === 'string' ? building.building_type : '';
+  const typeOptions = storedType && !buildingTypes.includes(storedType) ? [storedType, ...buildingTypes] : buildingTypes;
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-[600px] bg-gray-900 border-gray-800 max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[640px] bg-background text-foreground border border-border max-h-[85vh] overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle className="text-white">Edit Building</DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogTitle className="text-foreground">Edit Building</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
               Update the details for this building.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="name" className="text-gray-300 mb-2 block">
+                <Label htmlFor="name" className="text-foreground mb-2 block">
                   Building Name *
                 </Label>
                 <Input
@@ -146,13 +185,13 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Main Building"
-                  className="bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500"
+                  className={inputClass}
                   required
                 />
               </div>
 
               <div>
-                <Label htmlFor="buildingNumber" className="text-gray-300 mb-2 block">
+                <Label htmlFor="buildingNumber" className="text-foreground mb-2 block">
                   Building Number
                 </Label>
                 <Input
@@ -160,23 +199,23 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
                   value={buildingNumber}
                   onChange={(e) => setBuildingNumber(e.target.value)}
                   placeholder="e.g., 1A, B-200"
-                  className="bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="buildingType" className="text-gray-300 mb-2 block">
+                <Label htmlFor="buildingType" className="text-foreground mb-2 block">
                   Building Type *
                 </Label>
                 <Select value={buildingType} onValueChange={setBuildingType} required>
-                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500">
+                  <SelectTrigger id="buildingType" className="bg-input border-border text-foreground">
                     <SelectValue placeholder="Select building type" />
                   </SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700">
-                    {buildingTypes.map((type) => (
-                      <SelectItem key={type} value={type} className="text-gray-300 focus:bg-gray-700 focus:text-white">
+                  <SelectContent className="bg-popover border-border">
+                    {typeOptions.map((type) => (
+                      <SelectItem key={type} value={type}>
                         {type.replace('_', ' ').charAt(0).toUpperCase() + type.replace('_', ' ').slice(1)}
                       </SelectItem>
                     ))}
@@ -185,7 +224,7 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
               </div>
 
               <div>
-                <Label htmlFor="squareFootage" className="text-gray-300 mb-2 block">
+                <Label htmlFor="squareFootage" className="text-foreground mb-2 block">
                   Square Footage *
                 </Label>
                 <Input
@@ -194,7 +233,7 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
                   value={squareFootage}
                   onChange={(e) => setSquareFootage(e.target.value)}
                   placeholder="e.g., 5000"
-                  className="bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500"
+                  className={inputClass}
                   required
                 />
               </div>
@@ -202,7 +241,7 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="constructionDate" className="text-gray-300 mb-2 block">
+                <Label htmlFor="constructionDate" className="text-foreground mb-2 block">
                   Construction Date
                 </Label>
                 <Input
@@ -210,12 +249,12 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
                   type="date"
                   value={constructionDate}
                   onChange={(e) => setConstructionDate(e.target.value)}
-                  className="bg-gray-800 border-gray-700 text-white focus:border-purple-500 focus:ring-purple-500"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <Label htmlFor="yearBuilt" className="text-gray-300 mb-2 block">
+                <Label htmlFor="yearBuilt" className="text-foreground mb-2 block">
                   Year Built
                 </Label>
                 <Input
@@ -226,13 +265,13 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
                   placeholder="e.g., 2010"
                   min="1800"
                   max={new Date().getFullYear()}
-                  className="bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             <div>
-              <Label htmlFor="notes" className="text-gray-300 mb-2 block">
+              <Label htmlFor="notes" className="text-foreground mb-2 block">
                 Notes
               </Label>
               <Textarea
@@ -240,26 +279,44 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Additional notes about the building..."
-                className="bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-purple-500 min-h-[80px]"
+                className={`${inputClass} min-h-[80px]`}
               />
             </div>
+
+            <div ref={grantSectionRef} className="space-y-4 border-t border-border pt-4 scroll-mt-4">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">Grant and Master-Plan Data</h3>
+                <p className="text-sm text-muted-foreground">
+                  Used by capital projects and grant packets. Leave a field blank if it has not been recorded.
+                </p>
+              </div>
+
+              <BuildingGrantDataFields value={grantForm} onChange={setGrantForm} disabled={loading} />
+
+              {grantError && (
+                <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  Grant and master-plan data was not saved: {grantError}
+                </p>
+              )}
+            </div>
           </div>
-          
+
+          {saveError && (
+            <p role="alert" className="mb-4 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              The building was not saved: {saveError}
+            </p>
+          )}
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={loading}
-              className="border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-white"
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-50"
-            >
+            <Button type="submit" disabled={loading}>
               {loading ? 'Updating...' : 'Update Building'}
             </Button>
           </DialogFooter>
@@ -267,4 +324,4 @@ export default function EditBuildingModal({ building, isOpen, onClose }: EditBui
       </DialogContent>
     </Dialog>
   );
-}              
+}
