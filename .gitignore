@@ -66,6 +66,7 @@ Thumbs.db
 *.test.*
 !src/lib/sheetNumber.test.ts
 !src/lib/districtIsolation.test.ts
+!src/lib/grants/*.test.ts
 *.spec.*
 **/test/**
 **/tests/**
