@@ -1,3 +1,5 @@
+import type { FacilityStatutoryFields } from './grants';
+
 export const FacilityTypes = {
   ELEMENTARY_SCHOOL: 'Elementary School',
   MIDDLE_SCHOOL: 'Middle School',
@@ -20,7 +22,7 @@ export type FacilityType = typeof FacilityTypes[keyof typeof FacilityTypes];
 
 export type FacilityStatus = 'active' | 'inactive' | 'maintenance';
 
-export interface Facility {
+export interface Facility extends Partial<FacilityStatutoryFields> {
   id: string;
   name: string;
   facility_type: FacilityType;
@@ -54,6 +56,11 @@ export interface Facility {
   staff_toilets?: number;
   staff_sinks?: number;
   staff_restrooms_count?: number;
+  // District vault fields
+  district_id?: string | null;
+  cds_school_code?: string | null;
+  grade_span?: string | null;
+  enrollment?: number | null;
   created_by: string;
   created_at: string;
   updated_at: string;

@@ -238,8 +238,24 @@ If needed, you can further use the `web_scraper.py` file to scrape the web page 
 - Leaflet markup overlays stored as 0–1 coordinates cannot use percentage `points` on SVG `polyline`. Use `viewBox="0 0 1 1"` so the browser accepts the numbers.
 - Tenant RLS lockdown: `tasks.created_by` and `tasks.facility_id` are text, not uuid. Policies must compare `created_by = auth.uid()::text` and cast `facility_id` only after a UUID regex check. A failed policy create leaves RLS enabled with no policy, which hides every row.
 - Service-role list actions bypass RLS. After locking table policies, `getAllFacilities`, `getFacilityById`, `getBuildings`, `getBuildingsByFacilityId`, and `getDocuments` must still filter by district membership.
+- Capital projects and grant packets (Phase 1): six district-scoped tables in `supabase/migrations/20261231210000_capital_projects_grants.sql`. Policies are `TO authenticated` only and reuse `is_platform_admin()`, `user_active_district_ids()`, and `user_has_district_role()`; never `organization_id` or `USING (true)`. `project_feedback` and `project_questions` are public records: no INSERT or DELETE for signed-in users, originals are immutable by trigger (service role included), and projects or publications with feedback cannot be deleted, so archive them. Unique constraints on child tables lead with `district_id` so a duplicate-key error cannot reveal another district's rows. Server actions live in `src/app/actions/capital-projects.ts`; access checks in `src/lib/grants/access.ts`; `src/app/actions/projects.ts` is the unrelated legacy facility helper.
+- RLS tests without a running Supabase: `src/lib/grants/testing/grantsTestDb.ts` runs the real vault and grants migrations in PGlite (`@electric-sql/pglite`) over `supabase-local-stubs.sql`, then switches role with `SET ROLE` and `request.jwt.claims`. Use it for new district tables instead of adding to `districtIsolation.test.ts`, which needs local Supabase env vars and fails at collection without them.
+- `src/lib/database.types.ts` has CRLF line endings and no trailing newline. Keep them when editing or the whole file shows up in the diff.
+- Project-wide `npx tsc --noEmit` stops at a syntax error in `src/components/sms/SMSConsentDashboard.tsx` (line 106). To type-check new files, use a temporary tsconfig that extends the main one and includes only those files.
 
 # Scratchpad
+
+## Capital projects, grant packets, public feedback: Phase 1 (`preflight-schema`), Dec 31, 2026
+Task: pre-flight the repo against the plan, then schema, types, eligibility engine, snapshot helper, server actions, and isolation test. No UI, no packet export, no public page.
+[X] Pre-flight: `districts`, `district_memberships`, the three helper functions, and vault fields exist (from commit f378f45). `GRANTS_FEATURE_PLAN.md` is not in the repo, so the six table shapes were chosen here.
+[X] Migration with statutory columns and six RLS tables; applies and re-applies on PGlite and PostgreSQL 16. Not applied to any hosted project.
+[X] Types: `src/types/grants.ts`, plus `facility.ts`, `building.ts`, `database.types.ts`.
+[X] `src/lib/grants/eligibility.ts` with tests (EC 17073.15, EC 17070.59 / 17074.16 / 17072.30, SAB 50-MP cutover, packet readiness).
+[X] `src/lib/grants/snapshot.ts` (live rows only) with tests.
+[X] `src/app/actions/capital-projects.ts` with `access.ts`, `districtAccess.ts`, `schemas.ts`.
+[X] `src/lib/grants/capitalProjectIsolation.test.ts`.
+[ ] Phase 2: projects UI, statutory fields on facility and building edit forms, middleware protection for `/projects`.
+[ ] Phase 3: packet templates (required fields and exhibits), export. Phase 4: publication, public page, feedback and questions intake through the service role.
 
 ## Local setup (Dec 30, 2026)
 - Remote Supabase host `ahntaamtsypranvnofxy.supabase.co` is NXDOMAIN; local stack is running instead.
