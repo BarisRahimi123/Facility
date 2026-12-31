@@ -131,11 +131,10 @@ export default function Sidebar() {
           label: 'Maintenance',
           icon: Wrench,
         },
-        {
-          href: '/projects',
-          label: 'Projects',
-          icon: ClipboardList,
-        },
+        // The legacy approver roles share this menu but do not get capital projects.
+        ...(role === 'master_admin' || role === 'sub_admin'
+          ? [{ href: '/projects', label: 'Projects', icon: ClipboardList }]
+          : []),
         {
           href: '/admin/reservations',
           label: 'Reservations',
