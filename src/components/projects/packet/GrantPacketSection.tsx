@@ -38,9 +38,9 @@ export async function GrantPacketSection({ context }: GrantPacketSectionProps) {
         role="note"
         className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-muted-foreground"
       >
-        <span className="font-medium text-foreground">Readiness hints only.</span> A packet here helps the
-        district prepare. It is not an application and it does not decide eligibility or funding.{' '}
-        {MODERNIZATION_DISCLAIMER} The district still submits in OPSC Online or the funder&apos;s own portal.
+        <span className="font-medium text-foreground">{MODERNIZATION_DISCLAIMER}</span> A packet here helps
+        the district prepare. It is not an application, and it does not decide eligibility or funding. The
+        district still submits in OPSC Online or the funder&apos;s own portal.
       </p>
 
       <PacketTemplateTabs

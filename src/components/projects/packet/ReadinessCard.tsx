@@ -4,7 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import type { ReadinessComponent } from '@/lib/grants/eligibility';
 import { GRANT_PACKET_STATUS_LABELS } from '@/lib/grants/packetLabels';
 import { READY_TO_SUBMIT_MIN_SCORE, type PacketEvaluation } from '@/lib/grants/templates';
-import { GrantPacketStatuses, type GrantPacket, type GrantTemplateKey } from '@/types/grants';
+import {
+  GrantPacketStatuses,
+  type GrantPacket,
+  type GrantPacketStatus,
+  type GrantTemplateKey,
+} from '@/types/grants';
 import { MissingDataDrawer } from './MissingDataDrawer';
 import { countMissingItems, type MissingDataGroup } from './missingData';
 import { PacketStatusActions } from './PacketStatusActions';
@@ -25,6 +30,18 @@ function componentSummary(component: ReadinessComponent): string {
   if (component.weight === 0) return 'Not counted for a grant-only project';
   if (component.total === 1) return component.completed === 1 ? 'Done' : 'Not done yet';
   return `${component.completed} of ${component.total}`;
+}
+
+function readinessNote(status: GrantPacketStatus, canBeReady: boolean): string {
+  if (status === GrantPacketStatuses.DRAFT) {
+    return canBeReady
+      ? `At or above ${READY_TO_SUBMIT_MIN_SCORE}%, so this packet can be marked ready to submit.`
+      : `A packet can be marked ready to submit at ${READY_TO_SUBMIT_MIN_SCORE}% or higher.`;
+  }
+  if (!canBeReady) return `Below the ${READY_TO_SUBMIT_MIN_SCORE}% needed to mark a packet ready.`;
+  return status === GrantPacketStatuses.EXPORTED
+    ? 'Marked ready to submit, and the exhibit ZIP has been downloaded.'
+    : 'Marked ready to submit.';
 }
 
 /** Readiness score with its four parts, the missing-data drawer, and the packet actions. */
@@ -72,11 +89,7 @@ export function ReadinessCard({
             >
               <div className="h-full rounded-full bg-primary" style={{ width: `${readiness.score}%` }} />
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {canBeReady
-                ? `At or above ${READY_TO_SUBMIT_MIN_SCORE}%, so this packet can be marked ready to submit.`
-                : `A packet can be marked ready to submit at ${READY_TO_SUBMIT_MIN_SCORE}% or higher.`}
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{readinessNote(packet.status, canBeReady)}</p>
           </div>
 
           <ul className="space-y-3">
@@ -105,6 +118,16 @@ export function ReadinessCard({
             })}
           </ul>
         </div>
+
+        {!isDraft && !canBeReady && (
+          <p
+            role="status"
+            className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground"
+          >
+            This packet was marked ready to submit when its score was higher. The records have changed since,
+            and the score is now {readiness.score}%. Fix the missing data, or reopen the packet as a draft.
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <MissingDataDrawer groups={missingGroups} missingCount={missingCount} />

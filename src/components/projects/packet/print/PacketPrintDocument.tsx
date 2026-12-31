@@ -393,7 +393,9 @@ export function PacketPrintDocument({ workspace, view }: PacketPrintDocumentProp
         </table>
         <p className="text-sm text-muted-foreground">
           The score is computed from the live records when this page is opened.
-          {evaluation.readiness.community_engagement_applies ? ` ${evaluation.engagement.definition}` : ''}
+          {evaluation.readiness.community_engagement_applies
+            ? ` Community engagement: ${evaluation.engagement.definition}`
+            : ''}
         </p>
         {(missingFields.length > 0 || missingExhibits.length > 0) && (
           <div className="space-y-1 text-sm">

@@ -201,7 +201,7 @@ function locateExhibitFile(
     item.link_type === ProjectLinkTypes.FACILITY_PHOTO ||
     item.link_type === ProjectLinkTypes.BUILDING_PHOTO ||
     item.link_type === ProjectLinkTypes.DOCUMENT;
-  if (!isFileRecord) return { ref: null, unavailable_reason: 'This record has no file. See its details in this index.' };
+  if (!isFileRecord) return { ref: null, unavailable_reason: 'This record has no file. Its details are listed with the exhibit.' };
 
   const url = item.image_url ?? item.href;
   if (!url) return { ref: null, unavailable_reason: 'The record has no file attached.' };

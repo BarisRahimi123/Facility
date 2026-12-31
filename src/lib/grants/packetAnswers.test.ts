@@ -10,6 +10,7 @@ import {
   parsePacketAnswers,
   savePacketAnswersSchema,
 } from './packetAnswers';
+import { updateGrantPacketSchema } from './schemas';
 
 describe('parsePacketAnswers', () => {
   it('returns empty answers for anything that is not an object', () => {
@@ -130,5 +131,17 @@ describe('normalizePacketAnswers', () => {
       budget_lines: [{ id: 'a', label: 'Construction', amount: 5 }],
       budget_notes: null,
     });
+  });
+});
+
+describe('updateGrantPacketSchema', () => {
+  it('accepts answers and status', () => {
+    expect(updateGrantPacketSchema.safeParse({ answers: { need_narrative: 'Need' } }).success).toBe(true);
+    expect(updateGrantPacketSchema.safeParse({ status: 'draft' }).success).toBe(true);
+  });
+
+  it('refuses a readiness score from the caller, alone or next to allowed fields', () => {
+    expect(updateGrantPacketSchema.safeParse({ readiness_score: 100 }).success).toBe(false);
+    expect(updateGrantPacketSchema.safeParse({ status: 'ready', readiness_score: 100 }).success).toBe(false);
   });
 });

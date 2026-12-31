@@ -56,7 +56,7 @@ const systemExhibit: PacketExhibitWithFile = {
     image_url: null,
     building_id: 'b',
   },
-  file: { ref: null, unavailable_reason: 'This record has no file. See its details in this index.' },
+  file: { ref: null, unavailable_reason: 'This record has no file. Its details are listed with the exhibit.' },
 };
 
 const goneExhibit: PacketExhibitWithFile = {
@@ -100,7 +100,7 @@ describe('buildExhibitEntries', () => {
       role: 'Condition evidence',
       record_type: 'Building system',
       file: null,
-      file_note: 'This record has no file. See its details in this index.',
+      file_note: 'This record has no file. Its details are listed with the exhibit.',
     });
     expect(entries[2].row).toMatchObject({ file: null, file_note: 'The source record is no longer available.' });
   });
